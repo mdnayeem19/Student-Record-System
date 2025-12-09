@@ -1,0 +1,294 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+typedef struct {
+    int id;
+    char name[50];
+    float marks;
+    int attendance;
+} Student;
+
+#define MAX_STUDENTS 100
+#define DATA_FILE "student_records.dat"
+
+Student records[MAX_STUDENTS];
+int recordCount = 0;
+
+void displayMenu();
+void loadRecords();
+void saveRecords();
+void addRecord();
+void updateRecord();
+void displayAllRecords();
+void searchRecord();
+int getNextID();
+void pauseScreen();
+
+int main() {
+    int choice;
+    loadRecords();
+
+    do {
+        displayMenu();
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            choice = 0;
+            while (getchar() != '\n');
+        }
+
+        printf("\n");
+
+        if (choice == 1) addRecord();
+        else if (choice == 2) updateRecord();
+        else if (choice == 3) displayAllRecords();
+        else if (choice == 4) searchRecord();
+        else if (choice == 5) {
+            saveRecords();
+            printf("Records saved. Exiting.\n");
+        }
+        else if (choice == 6) {
+            printf("Exited without saving.\n");
+        }
+        else printf("Invalid choice. Try again.\n");
+
+        if (choice != 5 && choice != 6) pauseScreen();
+
+    } while (choice != 5 && choice != 6);
+
+    return 0;
+}
+
+void pauseScreen() {
+    printf("\nPress Enter to continue...");
+    getchar();
+    getchar();
+}
+
+int getNextID() {
+    if (recordCount == 0) return 101;
+    return records[recordCount - 1].id + 1;
+}
+
+void displayMenu() {
+    printf("===============================================\n");
+    printf("         Student Record System (SRS)\n");
+    printf("===============================================\n");
+    printf("1. Add Student Record\n");
+    printf("2. Update Record\n");
+    printf("3. Display All Records\n");
+    printf("4. Search Record (ID/Name)\n");
+    printf("5. Save and Exit\n");
+    printf("6. Exit Without Saving\n");
+    printf("===============================================\n");
+    printf("Records: %d / %d\n\n", recordCount, MAX_STUDENTS);
+}
+
+void loadRecords() {
+    FILE *file = fopen(DATA_FILE, "rb");
+    if (!file) {
+        printf("No existing data found. Creating new file.\n");
+        return;
+    }
+    recordCount = fread(records, sizeof(Student), MAX_STUDENTS, file);
+    fclose(file);
+    printf("%d records loaded.\n", recordCount);
+}
+
+void saveRecords() {
+    FILE *file = fopen(DATA_FILE, "wb");
+    if (!file) {
+        printf("Error saving file.\n");
+        return;
+    }
+    fwrite(records, sizeof(Student), recordCount, file);
+    fclose(file);
+}
+
+void addRecord() {
+    if (recordCount >= MAX_STUDENTS) {
+        printf("Storage full.\n");
+        return;
+    }
+
+    Student s;
+    s.id = getNextID();
+
+    printf("New ID: %d\n", s.id);
+
+    printf("Enter name: ");
+    while (getchar() != '\n');
+    fgets(s.name, sizeof(s.name), stdin);
+    s.name[strcspn(s.name, "\n")] = '\0';
+
+    do {
+        printf("Enter marks (0-100): ");
+        if (scanf("%f", &s.marks) != 1 || s.marks < 0 || s.marks > 100) {
+            s.marks = -1;
+            while (getchar() != '\n');
+        }
+    } while (s.marks < 0);
+
+    do {
+        printf("Enter attendance (0-100): ");
+        if (scanf("%d", &s.attendance) != 1 || s.attendance < 0 || s.attendance > 100) {
+            s.attendance = -1;
+            while (getchar() != '\n');
+        }
+    } while (s.attendance < 0);
+
+    records[recordCount++] = s;
+
+    printf("Record added successfully.\n");
+}
+
+void updateRecord() {
+    int id;
+    printf("Enter ID to update: ");
+
+    if (scanf("%d", &id) != 1) {
+        while (getchar() != '\n');
+        printf("Invalid input.\n");
+        return;
+    }
+
+    int index = -1;
+    for (int i = 0; i < recordCount; i++)
+        if (records[i].id == id) index = i;
+
+    if (index == -1) {
+        printf("No record found.\n");
+        return;
+    }
+
+    Student *s = &records[index];
+
+    printf("\nUpdating: %s (ID %d)\n", s->name, s->id);
+    printf("1. Name\n2. Marks\n3. Attendance\nChoice: ");
+
+    int choice;
+    if (scanf("%d", &choice) != 1) {
+        while (getchar() != '\n');
+        printf("Invalid input.\n");
+        return;
+    }
+
+    while (getchar() != '\n');
+
+    if (choice == 1) {
+        printf("Enter new name: ");
+        fgets(s->name, sizeof(s->name), stdin);
+        s->name[strcspn(s->name, "\n")] = '\0';
+        printf("Name updated.\n");
+    }
+    else if (choice == 2) {
+        do {
+            printf("Enter new marks (0-100): ");
+            if (scanf("%f", &s->marks) != 1 || s->marks < 0 || s->marks > 100) {
+                s->marks = -1;
+                while (getchar() != '\n');
+            }
+        } while (s->marks < 0);
+        printf("Marks updated.\n");
+    }
+    else if (choice == 3) {
+        do {
+            printf("Enter new attendance (0-100): ");
+            if (scanf("%d", &s->attendance) != 1 || s->attendance < 0 || s->attendance > 100) {
+                s->attendance = -1;
+                while (getchar() != '\n');
+            }
+        } while (s->attendance < 0);
+        printf("Attendance updated.\n");
+    }
+    else {
+        printf("Invalid option.\n");
+    }
+}
+
+void displayAllRecords() {
+    if (recordCount == 0) {
+        printf("No records available.\n");
+        return;
+    }
+
+    printf("====================================================================\n");
+    printf("| ID   | Name                                   | Marks  | Attend |\n");
+    printf("====================================================================\n");
+
+    for (int i = 0; i < recordCount; i++) {
+        printf("| %-4d | %-38s | %6.2f | %6d |\n",
+               records[i].id,
+               records[i].name,
+               records[i].marks,
+               records[i].attendance);
+    }
+
+    printf("====================================================================\n");
+}
+
+void searchRecord() {
+    int opt;
+    printf("1. Search by ID\n2. Search by Name\nChoice: ");
+
+    if (scanf("%d", &opt) != 1) {
+        while (getchar() != '\n');
+        printf("Invalid input.\n");
+        return;
+    }
+    while (getchar() != '\n');
+
+    int found = 0;
+
+    if (opt == 1) {
+        int id;
+        printf("Enter ID: ");
+
+        if (scanf("%d", &id) != 1) {
+            while (getchar() != '\n');
+            printf("Invalid input.\n");
+            return;
+        }
+
+        for (int i = 0; i < recordCount; i++) {
+            if (records[i].id == id) {
+                printf("Found: %d | %s | %.2f | %d%%\n",
+                       records[i].id, records[i].name,
+                       records[i].marks, records[i].attendance);
+                found = 1;
+            }
+        }
+    }
+    else if (opt == 2) {
+        char search[50];
+        printf("Enter name: ");
+        fgets(search, sizeof(search), stdin);
+        search[strcspn(search, "\n")] = '\0';
+
+        char target[50];
+        for (int i = 0; search[i]; i++)
+            target[i] = tolower(search[i]);
+        target[strlen(search)] = '\0';
+
+        for (int i = 0; i < recordCount; i++) {
+            char temp[50];
+            for (int j = 0; records[i].name[j]; j++)
+                temp[j] = tolower(records[i].name[j]);
+            temp[strlen(records[i].name)] = '\0';
+
+            if (strstr(temp, target)) {
+                printf("Found: %d | %s | %.2f | %d%%\n",
+                       records[i].id, records[i].name,
+                       records[i].marks, records[i].attendance);
+                found = 1;
+            }
+        }
+    }
+    else {
+        printf("Invalid selection.\n");
+    }
+
+    if (!found) printf("No record found.\n");
+}
